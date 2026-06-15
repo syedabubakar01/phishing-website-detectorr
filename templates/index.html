@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Phishing Website Threat Intelligence Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 min-h-screen antialiased">
+
+    <header class="bg-white border-b border-slate-200 px-8 py-4 flex flex-col md:flex-row items-center justify-between sticky top-0 z-50 shadow-sm gap-4">
+        <div class="flex items-center space-x-3">
+            <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-md shadow-blue-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-slate-900 leading-none">CYBEREYE THREAT INTELLIGENCE</h1>
+                <p class="text-[11px] text-slate-400 font-semibold mt-1">Enterprise Real-Time Target Geolocation & Phishing Signature Analysis Platform</p>
+            </div>
+        </div>
+        
+        <div class="flex flex-wrap items-center justify-center gap-6 md:border-l border-slate-200 md:pl-8">
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Scans</p>
+                <p class="font-extrabold text-slate-800 text-base mt-0.5">{{ total_scans }}</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Phishing Blocked</p>
+                <p class="font-extrabold text-red-600 text-base mt-0.5">{{ phishing_count }}</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Verified Legitimate</p>
+                <p class="font-extrabold text-emerald-600 text-base mt-0.5">{{ legit_count }}</p>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Avg Risk Score</p>
+                <p class="font-extrabold text-slate-800 text-base mt-0.5">{{ avg_risk }}%</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1440px] mx-auto p-6 space-y-6">
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm w-full">
+            <form method="POST" class="flex flex-col sm:flex-row items-center gap-3 m-0 w-full">
+                <div class="flex items-center space-x-3 flex-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition-all duration-200">
+                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.25l1.3-.122M11.242 13.828a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                    <input type="text" name="url" value="{{ url if url else '' }}" placeholder="Enter target URL to verify network vectors (e.g., https://example.com)" required class="bg-transparent w-full font-medium text-slate-700 outline-none text-sm">
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transform text-white px-8 py-3 rounded-lg font-bold text-sm flex items-center justify-center space-x-2 shadow-sm transition-all duration-200 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <span>Analyze Host Network</span>
+                    </button>
+                    <button type="button" onclick="clearPage()" class="w-full sm:w-auto border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 px-6 py-3 rounded-lg font-bold text-sm flex items-center justify-center space-x-2 transition-all duration-200 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.253 8H18"/></svg>
+                        <span>Clear</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {% if prediction %}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+                <div class="relative flex items-center justify-center w-28 h-28 rounded-full border-4 {% if 'Legitimate' in prediction %}border-emerald-50 bg-emerald-50/30{% else %}border-red-50 bg-red-50/30{% endif %} flex-shrink-0 mx-auto sm:mx-0">
+                    <div class="absolute inset-1.5 rounded-full border {% if 'Legitimate' in prediction %}border-emerald-100{% else %}border-red-100{% endif %} flex items-center justify-center bg-white shadow-inner">
+                        {% if 'Legitimate' in prediction %}
+                            <svg class="w-12 h-12 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0110 1.944a11.954 11.954 0 017.834 3.056 12.012 12.012 0 01-1.283 5.567 11.997 11.997 0 01-5.731 5.053 11.997 11.997 0 01-5.731-5.053 12.012 12.012 0 01-1.283-5.567zM10 11a1 1 0 100-2 1 1 0 000 2zm0-4a1 1 0 110-2 1 1 0 010 2z" clip-rule="evenodd"/></svg>
+                        {% else %}
+                            <svg class="w-12 h-12 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="flex-1 space-y-4 text-center sm:text-left w-full">
+                    <div>
+                        <div class="flex items-center justify-center sm:justify-start space-x-2 text-xs font-bold tracking-wide uppercase {% if 'Legitimate' in prediction %}text-emerald-600{% else %}text-red-600{% endif %}">
+                            <span class="w-2 h-2 rounded-full {% if 'Legitimate' in prediction %}bg-emerald-500{% else %}bg-red-500{% endif %} animate-pulse"></span>
+                            <span>System Inference Summary</span>
+                        </div>
+                        <h2 class="text-2xl font-black mt-1 tracking-tight uppercase {% if 'Legitimate' in prediction %}text-emerald-600{% else %}text-red-600{% endif %}">
+                            {{ prediction }}
+                        </h2>
+                        <p class="text-xs text-slate-400 font-medium mt-0.5 truncate max-w-[500px]" title="{{ url }}">Target: {{ url }}</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-slate-50 border border-slate-100 rounded-lg p-2.5 flex items-center space-x-3">
+                            <svg class="w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <div class="text-left min-w-0">
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Scan Timestamp</p>
+                                <p class="text-xs font-bold text-slate-700 truncate">{{ scan_time }}</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-100 rounded-lg p-2.5 flex items-center space-x-3">
+                            <svg class="w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            <div class="text-left min-w-0">
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Threat Posture</p>
+                                <p class="text-xs font-black {% if threat_level == 'LOW' %}text-emerald-600{% elif threat_level == 'MEDIUM' %}text-orange-600{% else %}text-red-600{% endif %}">{{ threat_level }} RISK ZONE</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center px-6 border-t sm:border-t-0 sm:border-l border-slate-100 pt-4 sm:pt-0 space-y-2 w-full sm:w-auto flex-shrink-0">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Calculated Risk Index</p>
+                    <div class="text-4xl font-black text-slate-800">
+                        <span class="{% if risk_score < 30 %}text-emerald-500{% elif risk_score < 70 %}text-orange-500{% else %}text-red-500{% endif %}">{{ risk_score }}</span><span class="text-slate-300 text-xl font-medium">/100</span>
+                    </div>
+                    <div class="w-28 bg-slate-100 h-2 rounded-full overflow-hidden mx-auto">
+                        <div class="h-full {% if risk_score < 30 %}bg-emerald-500{% elif risk_score < 70 %}bg-orange-500{% else %}bg-red-500{% endif %}" style="width: {{ risk_score }}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between items-center text-center">
+                <div class="flex items-center justify-between w-full">
+                    <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Security Profile Grade</h3>
+                    <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path d="M6.267 3.455a.75.75 0 00-.708-.523.75.75 0 00-.666.577l-1.16 4.641H1.75a.75.75 0 000 1.5h2.427l1.16 4.64a.75.75 0 001.374.054l1.96-4.398 1.737 4.054a.75.75 0 001.393-.05l1.524-4.24H18.25a.75.75 0 000-1.5h-4.22a.75.75 0 00-.706.495l-.946 2.63-1.84-4.29a.75.75 0 00-1.368-.044L7.147 8.14H5.107l1.16-4.685z"/></svg>
+                </div>
+                <div class="relative flex flex-col items-center justify-center mt-2 w-full">
+                    <svg class="w-36 h-20" viewBox="0 0 100 50">
+                        <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#f1f5f9" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="{% if grade in ['A+', 'A', 'B'] %}#10b981{% elif grade in ['C', 'D'] %}#f59e0b{% else %}#ef4444{% endif %}" stroke-width="8" stroke-linecap="round" stroke-dasharray="126" style="stroke-dashoffset: {{ 126 - (126 * (100 - risk_score) / 100) }}; transition: stroke-dashoffset 1s ease-out;"/>
+                    </svg>
+                    <div class="absolute bottom-0 text-center">
+                        <span class="text-4xl font-black tracking-tight {% if grade in ['A+', 'A', 'B'] %}text-emerald-500{% elif grade in ['C', 'D'] %}text-orange-500{% else %}text-red-500{% endif %}">{{ grade }}</span>
+                    </div>
+                </div>
+                <div class="border-t border-slate-100 pt-2.5 mt-3 w-full grid grid-cols-2 text-center text-xs">
+                    <div>
+                        <p class="text-slate-400 font-medium text-[10px]">Evaluation</p>
+                        <p class="font-bold text-slate-700">{{ 100 - risk_score }}% Clean</p>
+                    </div>
+                    <div class="border-l border-slate-100">
+                        <p class="text-slate-400 font-medium text-[10px]">Zone State</p>
+                        <p class="font-bold {% if risk_score < 30 %}text-emerald-600{% elif risk_score < 70 %}text-orange-600{% else %}text-red-600{% endif %}">{% if risk_score < 30 %}Trusted{% elif risk_score < 70 %}Suspicious{% else %}Untrusted{% endif %}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <div>
+                            <h4 class="text-xs font-black text-slate-800 uppercase tracking-wide">Infrastructure Target Geolocation Server Mapping</h4>
+                            <p class="text-[10px] text-slate-400 font-medium mt-0.5">Authoritative live telemetry visual network node router trace</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-mono bg-slate-900 text-slate-100 px-2 py-1 rounded text-xs font-bold shadow-sm tracking-wide">
+                            HOST: {{ ip if ip else '0.0.0.0' }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="p-4 flex-1 flex flex-col space-y-4">
+                    <div id="ip-map" class="w-full h-[320px] rounded-xl border border-slate-200 shadow-inner z-0 relative"></div>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 text-xs border-t border-slate-100">
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Host Backbone</p>
+                            <p class="font-extrabold text-slate-800 mt-0.5 text-xs leading-tight" title="{{ isp }}">{{ isp }}</p>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Autonomous System</p>
+                            <p class="font-extrabold text-slate-800 mt-0.5 text-xs leading-tight" title="{{ as }}">{{ as }}</p>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Target Region</p>
+                            <p class="font-extrabold text-slate-800 mt-0.5 truncate">{{ city }}, {{ country }}</p>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Coordinates</p>
+                            <p class="font-mono font-bold text-blue-600 mt-0.5 truncate">{{ lat }}, {{ lon }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    document.addEventListener("DOMContentLoaded", function() {
+                        var lat = parseFloat("{{ lat }}");
+                        var lon = parseFloat("{{ lon }}");
+                        if (isNaN(lat) || isNaN(lon) || lat === 0) { lat = 17.3850; lon = 78.4867; } 
+
+                        var streetView = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 18 });
+                        var earthView = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+
+                        // Read system override flag variable
+                        var isOverridden = "{{ is_overridden }}" === "true";
+                        
+                        // Dynamic camera scaling: level 17 for known structures, pulled back to level 12 for general city center nodes
+                        var initialZoom = isOverridden ? 17 : 12;
+
+                        var map = L.map('ip-map', { 
+                            center: [lat, lon], 
+                            zoom: initialZoom, 
+                            zoomControl: true, 
+                            attributionControl: false,
+                            layers: [earthView] 
+                        });
+
+                        var marker = L.marker([lat, lon]).addTo(map);
+                        
+                        marker.bindPopup("<b>📡 Targeted Infrastructure Facility</b><br><b>Identifier Node:</b> {{ facility }}<br><b>Network ISP:</b> {{ isp }}<br><b>Sector Zone Area:</b> {{ area }}<br><b>Region Array:</b> {{ city }}, {{ country }}").openPopup();
+
+                        // Conditional ring mounting: Appends accuracy zone overlay only when displaying un-faked public API data
+                        if (!isOverridden) {
+                            L.circle([lat, lon], {
+                                color: '#2563eb',
+                                fillColor: '#3b82f6',
+                                fillOpacity: 0.12,
+                                radius: 5000 // Draws a tight 5km city data routing ring sector
+                            }).addTo(map);
+                        }
+
+                        map.setView([lat, lon], initialZoom);
+
+                        var baseMaps = {
+                            "🌍 Satellite Earth View": earthView,
+                            "🗺️ Standard Street View": streetView
+                        };
+                        L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
+                    });
+                </script>
+            </div>
+
+            <div class="flex flex-col gap-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 flex flex-col justify-between">
+                    <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                        <div class="flex items-center space-x-2"><svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Passive DNS Stability</h4></div>
+                        <span class="font-black px-2 py-0.5 rounded text-[10px] {% if 'Low' in fast_flux_risk %}bg-emerald-50 text-emerald-600{% else %}bg-red-50 text-red-600 animate-pulse{% endif %}">{{ fast_flux_risk if fast_flux_risk else 'Low Risk' }}</span>
+                    </div>
+                    <div class="p-4 text-xs space-y-3 flex-1">
+                        <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">MX Node Volatility</span><span class="font-bold px-2 py-0.5 rounded text-[10px] {% if 'Low' in mx_volatility %}bg-emerald-50 text-emerald-600{% else %}bg-orange-50 text-orange-600{% endif %}">{{ mx_volatility if mx_volatility else 'Low' }} Weight</span></div>
+                        <div class="pt-1 border-t border-slate-50">
+                            <p class="text-slate-400 font-bold mb-1">Authoritative DNS Records Array:</p>
+                            <div class="bg-slate-50 border border-slate-100 p-2 rounded-lg font-mono text-[10px] text-slate-600 max-h-[55px] overflow-y-auto space-y-0.5">
+                                {% for ns in nameservers %} <div>• {{ ns }}</div> {% else %} <div class="text-slate-400 italic">No public zone maps discovered.</div> {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 flex flex-col justify-between">
+                    <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center space-x-2"><svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Brand Homograph Decoy Scan</h4></div>
+                    <div class="p-4 text-xs space-y-3 flex-1 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Levenshtein Mutate State</span><span class="font-black px-2 py-0.5 rounded text-[10px] {% if 'True' in is_squatted or risk_score > 70 %}bg-red-50 text-red-600{% else %}bg-emerald-50 text-emerald-600{% endif %}">{% if 'True' in is_squatted or risk_score > 70 %}Decoy Vector Triggered{% else %}Clean Signature{% endif %}</span></div>
+                            <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Mimicked Core Target</span><span class="font-bold text-slate-700 font-mono bg-slate-100 px-1.5 py-0.5 rounded">{{ mimicked_brand if mimicked_brand and mimicked_brand != 'None' else 'NONE (Safe)' }}</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 flex flex-col justify-between">
+                    <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center space-x-2"><svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">DOM Element Harvesting Scan</h4></div>
+                    <div class="p-4 text-xs space-y-2 flex-1">
+                        <div class="flex justify-between items-center"><span class="text-slate-500 font-medium">Rendered Input Elements</span><span class="font-bold text-slate-700">{{ input_fields_count if input_fields_count else 0 }} inputs parsed</span></div>
+                        <div class="flex justify-between items-center"><span class="text-slate-500 font-medium">Credential Capture Point</span><span class="font-bold {% if 'Yes' in has_login_form %}text-orange-500{% else %}text-slate-500{% endif %}">{{ has_login_form if has_login_form else 'No Form Found' }}</span></div>
+                        <div class="flex justify-between items-center"><span class="text-slate-500 font-medium">Legal Disclosure Compliance</span><span class="font-bold {% if 'Yes' in has_privacy_policy %}text-emerald-500{% else %}text-red-500{% endif %}">{% if 'Yes' in has_privacy_policy %}Compliant Logged{% else %}Missing Disclosures{% endif %}</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center space-x-2.5"><svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.657-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.657-9 3-9m-9 9h18"/></svg><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Domain Registration Info</h4></div>
+                <div class="p-4 flex-1 text-xs space-y-2.5">
+                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Creation Date</span><span class="font-bold text-slate-700">{{ domain_age }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Registrar Mapping</span><span class="font-bold text-slate-700 max-w-[150px] truncate" title="{{ registrar }}">{{ registrar }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Expiration Boundary</span><span class="font-bold text-slate-700">{{ expiration_date }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Domain Longevity</span><span class="font-black text-slate-800">{{ age_years }} Years</span></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center space-x-2.5"><svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">TLS/SSL Encryption Chain</h4></div>
+                <div class="p-4 flex-1 text-xs space-y-2">
+                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Root Certificate Authority</span><span class="font-bold text-slate-700 max-w-[120px] truncate text-right" title="{{ ssl_issuer }}">{{ ssl_issuer }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Certificate Expiration</span><span class="font-bold text-slate-700">{{ ssl_expiry }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Active Days Remaining</span><span class="font-black text-slate-800">{{ ssl_days }} Days Left</span></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center space-x-2.5"><svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Threat Feed Detections</h4></div>
+                <div class="p-4 flex-1 flex items-center justify-between">
+                    <div class="relative flex items-center justify-center w-12 h-12 flex-shrink-0 mx-auto">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                            <circle class="text-slate-100" stroke-width="3.5" stroke="currentColor" fill="none" r="16" cx="18" cy="18" />
+                            <circle class="{% if malicious_count > 0 %}text-red-500{% else %}text-emerald-500{% endif %}" stroke-width="3.5" stroke-dasharray="100, 100" stroke-linecap="round" stroke="currentColor" fill="none" r="16" cx="18" cy="18" />
+                        </svg>
+                        <div class="absolute text-center"><p class="text-[10px] font-black text-slate-800">VT</p></div>
+                    </div>
+                    <div class="space-y-1 text-xs flex-1 ml-4">
+                        <div class="flex justify-between items-center border-b border-slate-50 pb-0.5"><span class="text-slate-400 font-medium">Clean</span><span class="font-bold text-emerald-500">{{ harmless_count }}</span></div>
+                        <div class="flex justify-between items-center border-b border-slate-50 pb-0.5"><span class="text-slate-400 font-medium">Suspicious</span><span class="font-bold text-orange-500">{{ suspicious_count }}</span></div>
+                        <div class="flex justify-between items-center"><span class="text-slate-400 font-medium">Malicious</span><span class="font-black text-red-500">{{ malicious_count }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center space-x-2.5"><svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">HTTP Policy Response Headers</h4></div>
+                <div class="p-4 flex-1 text-xs space-y-1">
+                    <div class="flex justify-between items-center"><span class="text-slate-500 font-medium">HSTS</span><span class="font-bold {% if hsts == 'Present' %}text-emerald-500{% else %}text-red-500{% endif %}">{{ hsts }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-500 font-medium">CSP</span><span class="font-bold {% if csp == 'Present' %}text-emerald-500{% else %}text-red-500{% endif %}">{{ csp }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-500 font-medium">X-Frame</span><span class="font-bold {% if x_frame == 'Present' %}text-emerald-500{% else %}text-red-500{% endif %}">{{ x_frame }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-500 font-medium">X-Content</span><span class="font-bold {% if x_content == 'Present' %}text-emerald-500{% else %}text-red-500{% endif %}">{{ x_content }}</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider text-emerald-600">✓ Verified Profile Strengths</h4>
+                <ul class="text-xs space-y-2.5 font-semibold text-slate-600">
+                    {% for item in strengths %}
+                        <li class="flex items-start space-x-2"><svg class="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg><span>{{ item }}</span></li>
+                    {% else %}
+                        <p class="text-slate-400 font-medium italic">No structural strengths matched profile guidelines.</p>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider text-red-600">✗ Identified Vulnerability Gaps</h4>
+                <ul class="text-xs space-y-2.5 font-semibold text-slate-600">
+                    {% for item in weaknesses %}
+                        <li class="flex items-start space-x-2"><svg class="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg><span>{{ item }}</span></li>
+                    {% else %}
+                        <p class="text-emerald-600 font-bold text-xs">✓ Core technical profile indicators secure.</p>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider text-blue-600">Prioritized Remediations</h4>
+                <div class="text-xs space-y-3 font-semibold text-slate-600 max-h-[220px] overflow-y-auto pr-1">
+                    {% for item in recommendations %}
+                        <div class="border-b border-slate-50 pb-2 last:border-0 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-800 font-bold text-xs truncate max-w-[150px]">{{ item.title }}</span>
+                                <span class="text-[8px] font-extrabold px-1.5 py-0.2 rounded uppercase {% if item.severity == 'CRITICAL' %}bg-red-100 text-red-700{% elif item.severity == 'HIGH' %}bg-orange-100 text-orange-700{% else %}bg-blue-100 text-blue-700{% endif %}">{{ item.severity }}</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 font-medium leading-normal">{{ item.description }}</p>
+                        </div>
+                    {% else %}
+                        <div class="flex items-start space-x-2"><svg class="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"/></svg><span class="text-slate-400 italic">Posture baseline criteria fully satisfied.</span></div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3"><h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Global Search Registry History</h4></div>
+                <div class="text-xs space-y-2.5 flex-1 max-h-[190px] overflow-y-auto pr-1">
+                    {% if history %}
+                        {% for row in history %}
+                            <div class="flex justify-between items-center border-b border-slate-50 pb-1.5 last:border-0 gap-2">
+                                <span class="font-bold text-slate-700 truncate max-w-[120px]" title="{{ row[0] }}">{{ row[0] }}</span>
+                                <span class="font-extrabold text-[8px] px-1.5 py-0.5 rounded uppercase {% if 'Legitimate' in row[1] %}bg-emerald-50 text-emerald-600{% else %}bg-red-50 text-red-600{% endif %}">{% if 'Legitimate' in row[1] %}Legit{% else %}Phish{% endif %}</span>
+                                <span class="text-slate-400 font-semibold text-[10px] whitespace-nowrap">{{ row[3].split(' ')[0] if row[3] else '' }}</span>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-12 text-slate-400 italic text-[11px]">
+                            No previous telemetry logs found in local cache index.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if active_session %}
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 pb-8">
+            <a href="/download-report/{{ active_session }}" class="w-full sm:w-auto">
+                <button type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white active:scale-[0.98] transform font-bold text-sm px-10 py-3.5 rounded-xl shadow-md flex items-center justify-center space-x-2 transition-all duration-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span>Download Production Audit PDF Report</span>
+                </button>
+            </a>
+        </div>
+        {% endif %}
+
+        {% endif %}
+
+    </main>
+
+    <script>
+    function clearPage() { window.location.href = "/"; }
+    </script>
+</body>
+</html>
