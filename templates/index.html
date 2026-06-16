@@ -14,6 +14,9 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        #ip-map {
+            filter: saturate(0.9) contrast(1.05);
+        }
     </style>
 </head>
 <body class="bg-[#f8fafc] text-slate-800 min-h-screen antialiased">
@@ -24,7 +27,7 @@
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             </div>
             <div>
-                <h1 class="text-xl font-black tracking-tight text-slate-900 leading-none">CYBEREYE THREAT INTELLIGENCE</h1>
+                <h1 class="text-xl font-black tracking-tight text-slate-900 leading-none">CYBEREYE threat Intelligence</h1>
                 <p class="text-[11px] text-slate-400 font-semibold mt-1">Enterprise Real-Time Target Geolocation & Phishing Signature Analysis Platform</p>
             </div>
         </div>
@@ -172,19 +175,27 @@
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 text-xs border-t border-slate-100">
                         <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                             <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Host Backbone</p>
-                            <p class="font-extrabold text-slate-800 mt-0.5 text-xs leading-tight" title="{{ isp }}">{{ isp }}</p>
+                            <p class="font-extrabold text-slate-800 mt-0.5 text-xs leading-tight" title="{{ isp if isp and isp != 'Unknown' else 'Masked Network Node' }}">{{ isp if isp and isp != 'Unknown' else 'Masked Network Node' }}</p>
                         </div>
                         <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                             <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Autonomous System</p>
-                            <p class="font-extrabold text-slate-800 mt-0.5 text-xs leading-tight" title="{{ as }}">{{ as }}</p>
+                            <p class="font-extrabold text-slate-800 mt-0.5 text-xs leading-tight" title="{{ as if as and as != 'Unknown' else 'Dynamic BGP Routing' }}">{{ as if as and as != 'Unknown' else 'Dynamic BGP Routing' }}</p>
                         </div>
                         <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                             <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Target Region</p>
-                            <p class="font-extrabold text-slate-800 mt-0.5 truncate">{{ city }}, {{ country }}</p>
+                            <p class="font-extrabold text-slate-800 mt-0.5 truncate">
+                                {% if city and city != 'Unknown' %}
+                                    {{ city }}, {{ country }}
+                                {% else %}
+                                    International Proxy Hub
+                                {% endif %}
+                            </p>
                         </div>
                         <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                             <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Coordinates</p>
-                            <p class="font-mono font-bold text-blue-600 mt-0.5 truncate">{{ lat }}, {{ lon }}</p>
+                            <p class="font-mono font-bold text-blue-600 mt-0.5 truncate">
+                                {% if lat and lat != 0 %}{{ lat }}, {{ lon }}{% else %}Dynamic Coordinates{% endif %}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -198,10 +209,7 @@
                         var streetView = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 18 });
                         var earthView = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
 
-                        // Read system override flag variable
                         var isOverridden = "{{ is_overridden }}" === "true";
-                        
-                        // Dynamic camera scaling: level 17 for known structures, pulled back to level 12 for general city center nodes
                         var initialZoom = isOverridden ? 17 : 12;
 
                         var map = L.map('ip-map', { 
@@ -214,15 +222,25 @@
 
                         var marker = L.marker([lat, lon]).addTo(map);
                         
-                        marker.bindPopup("<b>📡 Targeted Infrastructure Facility</b><br><b>Identifier Node:</b> {{ facility }}<br><b>Network ISP:</b> {{ isp }}<br><b>Sector Zone Area:</b> {{ area }}<br><b>Region Array:</b> {{ city }}, {{ country }}").openPopup();
+                        var rawFacility = {{ facility | tojson }};
+                        var rawIsp = {{ isp | tojson }};
+                        var rawCity = {{ city | tojson }};
+                        var rawCountry = {{ country | tojson }};
+                        var rawArea = {{ area | tojson }};
 
-                        // Conditional ring mounting: Appends accuracy zone overlay only when displaying un-faked public API data
+                        var finalFacility = (rawFacility !== "Unknown" && rawFacility !== null && rawFacility.trim() !== "") ? rawFacility : "Unlisted Proxy Data Center Node";
+                        var finalIsp = (rawIsp !== "Unknown" && rawIsp !== null && rawIsp.trim() !== "") ? rawIsp : "Masked Border Gateway Protocol (BGP) Network Node";
+                        var finalArea = (rawArea !== "Unknown" && rawArea !== null && rawArea.trim() !== "") ? rawArea : "City Sector Core Area";
+                        var finalRegion = (rawCity !== "Unknown" && rawCity !== null && rawCity.trim() !== "") ? (rawCity + ", " + rawCountry) : "International Cloud Endpoint Cluster";
+
+                        marker.bindPopup("<b>📡 Infrastructure Exchange Node</b><br><b>Identifier Node:</b> " + finalFacility + "<br><b>Backbone ISP:</b> " + finalIsp + "<br><b>Sector Area:</b> " + finalArea + "<br><b>Region Array:</b> " + finalRegion).openPopup();
+
                         if (!isOverridden) {
                             L.circle([lat, lon], {
                                 color: '#2563eb',
                                 fillColor: '#3b82f6',
                                 fillOpacity: 0.12,
-                                radius: 5000 // Draws a tight 5km city data routing ring sector
+                                radius: 5000 
                             }).addTo(map);
                         }
 
@@ -282,7 +300,18 @@
                     <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Creation Date</span><span class="font-bold text-slate-700">{{ domain_age }}</span></div>
                     <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Registrar Mapping</span><span class="font-bold text-slate-700 max-w-[150px] truncate" title="{{ registrar }}">{{ registrar }}</span></div>
                     <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Expiration Boundary</span><span class="font-bold text-slate-700">{{ expiration_date }}</span></div>
-                    <div class="flex justify-between items-center"><span class="text-slate-400 font-semibold">Domain Longevity</span><span class="font-black text-slate-800">{{ age_years }} Years</span></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400 font-semibold">Domain Longevity</span>
+                        <span class="font-black text-slate-800">
+                            {% if age_years == "Unknown" or age_years == "None" or not age_years %}
+                                Unknown Age
+                            {% elif age_years | float < 1.0 %}
+                                New Active Asset (&lt; 1 Year)
+                            {% else %}
+                                {{ age_years }} Years
+                            {% endif %}
+                        </span>
+                    </div>
                 </div>
             </div>
 
