@@ -270,21 +270,21 @@ def home():
 
             session_id = f"report_{int(datetime.now().timestamp())}"
             
-            # Extract baseline GeoIP fallbacks
+            # Extract baseline GeoIP fallbacks cleanly
             raw_lat = ip_info.get("lat", 17.3850) if ip_info else 17.3850
             raw_lon = ip_info.get("lon", 78.4867) if ip_info else 78.4867
             target_ip = ip_info.get("ip", "Unknown IP") if ip_info else "Unknown IP"
-            isp_provider = ip_info.get("isp", "Unknown Telecom Node") if ip_info else "Unknown Telecom Node"
-            asn_handle = ip_info.get("as", "Dynamic BGP Exchange") if ip_info else "Dynamic BGP Exchange"
+            isp_provider = ip_info.get("isp", "Unknown") if ip_info else "Unknown"
+            asn_handle = ip_info.get("as", "Unknown") if ip_info else "Unknown"
             autonomous_org = ip_info.get("org", isp_provider) if ip_info else isp_provider
 
-            parsed_area = ip_info.get("region_name", "City Infrastructure Cluster")
-            parsed_city = ip_info.get("city", "Hyderabad")
-            parsed_country = ip_info.get("country", "India")
-            target_facility = f"Data Center Exchange Node ({autonomous_org})"
+            parsed_area = ip_info.get("region_name", "Unknown") if ip_info else "Unknown"
+            parsed_city = ip_info.get("city", "Unknown") if ip_info else "Unknown"
+            parsed_country = ip_info.get("country", "Unknown") if ip_info else "Unknown"
+            target_facility = f"Data Center Exchange Node" if autonomous_org != "Unknown" else "Unknown"
             is_overridden = "false"
 
-            # Dynamic sequential reset locks logic alignment to stop leak vectors across rescans
+            # Authoritative Override Context Verification
             if clean_domain in GLOBAL_HQ_REGISTRY:
                 raw_lat = GLOBAL_HQ_REGISTRY[clean_domain]["lat"]
                 raw_lon = GLOBAL_HQ_REGISTRY[clean_domain]["lon"]
@@ -331,7 +331,7 @@ def home():
             stats = get_stats()
             history = get_history()[:5]
 
-            # Serialize data record structure package to stable JSON workspace cache
+            # Cache structured report metadata directly onto the local drive cache
             with open(f'reports/{session_id}.json', 'w') as f:
                 json.dump(current_report, f)
 
@@ -362,7 +362,6 @@ def home():
         facility="Data Routing Hosting Node", is_overridden="false", is_squatted="False", mimicked_brand="None", input_fields_count=0, has_login_form="No", has_privacy_policy="No"
     )
 
-# FIXED: Calls module context handle directly to clean namespace overlap collisions
 @app.route("/download-report/<session_id>")
 def download_report(session_id):
     report_path = f'reports/{session_id}.json'
@@ -377,4 +376,4 @@ def download_report(session_id):
     return send_file(generated_pdf_filename, as_attachment=True)
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=True)
